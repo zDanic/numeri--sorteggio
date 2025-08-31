@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bacheca dei Numeri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #ffffff;
+            color: #1f2937;
+        }
+        .container {
+            background: #f9fafb;
+            border-color: #e5e7eb;
+        }
+        .number-box {
+            background: #34d399; /* Verde smeraldo vibrante per disponibile */
+            color: #064e3b; /* Verde scuro per il testo */
+            cursor: pointer;
+        }
+        .number-box.taken {
+            background: #fb7185; /* Rosa vibrante per preso */
+            color: #881337; /* Rosso scuro per il testo */
+            opacity: 1;
+            cursor: default;
+        }
+        .number-box.winner {
+            background: #fde047; /* Giallo brillante per il vincitore */
+            color: #713f12; /* Marrone scuro per il testo */
+            border: 2px solid #eab308;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+        .message-box {
+            background: #ffffff;
+            border-color: #e5e7eb;
+        }
+        input, textarea {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            color: #1f2937;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+        }
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 9999px;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .icon-btn.confirm {
+            background-color: #10b981; /* Green */
+        }
+        .icon-btn.confirm:hover {
+            background-color: #059669;
+        }
+        .icon-btn.cancel {
+            background-color: #ef4444; /* Red */
+        }
+        .icon-btn.cancel:hover {
+            background-color: #dc2626;
+        }
+        .legend-circle {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 9999px;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+        .admin-panel {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            width: 300px;
+            background-color: #1f2937;
+            color: #f9fafb;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            z-index: 50;
+        }
+        .close-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background-color: transparent;
+            border: none;
+            color: #f9fafb;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-12 lg:p-16">
+    <div class="max-w-4xl mx-auto container p-8 md:p-12 rounded-2xl shadow-xl border">
+
+        <!-- Logo Vinted cliccabile -->
+        <div class="flex flex-col items-center mb-8">
+            <a href="https://www.vinted.it/member/257507434" target="_blank" class="block transition transform hover:scale-105">
+                <img src="https://images1.vinted.net/t/03_01b6e_CKNU8So1xTTD7ej1RGJaUQYn/f800/1752720110.webp?s=82cbd5f5f3ab786d80538d82602fcc7c01df5de8" alt="Immagine profilo Vinted" class="w-20 h-20 rounded-full shadow-lg">
+            </a>
+            <p class="text-center text-sm text-gray-500 mt-2">Clicchi per visitare il mio profilo Vinted.</p>
+        </div>
+
+        <!-- Sezione Header: Conto alla Rovescia o Vincitore -->
+        <div class="mb-8 text-center text-gray-600">
+            <div class="flex justify-center items-center gap-4 mb-4 text-sm font-medium">
+                <p><span class="legend-circle bg-emerald-400"></span> Disponibile</p>
+                <p><span class="legend-circle bg-rose-400"></span> Preso</p>
+            </div>
+            
+            <div id="countdown-section">
+                <h1 id="countdown-title" class="text-3xl font-bold mb-4">Conto alla Rovescia</h1>
+                <div id="countdown" class="text-xl md:text-2xl font-semibold mb-6 text-gray-800"></div>
+                <button id="addToCalendarBtn" class="bg-indigo-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-indigo-700 transition duration-300 transform hover:scale-105 mb-2">
+                    Aggiungi al Calendario
+                </button>
+            </div>
+
+            <div id="winner-section" class="hidden">
+                <h1 id="winner-title" class="text-3xl font-bold mb-4 text-amber-600">Numero Vincitore! 🎉</h1>
+                <div id="winner-number" class="text-5xl font-bold mb-4 text-amber-700"></div>
+                <p class="text-xl text-gray-800">Congratulazioni al vincitore!</p>
+            </div>
+
+            <div class="mt-4 text-center">
+                <p id="status-message" class="text-gray-600 font-bold">
+                    Per leggere le FAQ e i Termini, scorri verso il basso.
+                </p>
+            </div>
+        </div>
+
+        <div id="board" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 md:gap-3 lg:gap-4 justify-center">
+            <!-- I numeri verranno generati qui da JavaScript -->
+        </div>
+
+        <!-- Sezione FAQ -->
+        <div class="mt-12 p-6 md:p-8 rounded-2xl bg-gray-100 border border-gray-200">
+            <h2 class="text-xl md:text-2xl font-bold mb-4 text-center">Domande Frequenti (FAQ)</h2>
+            <div class="space-y-6 text-gray-600">
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Cos'è questo sorteggio?</h3>
+                    <p class="text-base">Si tratta di un'iniziativa a scopo di intrattenimento personale, organizzata da me, zDanic. Con l'acquisto di un articolo dal mio profilo Vinted, Lei ha la possibilità di partecipare per vincere una sorpresa.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Come posso partecipare?</h3>
+                    <p class="text-base">Ogni acquisto Le garantisce un biglietto virtuale per il sorteggio. Dopo l'acquisto, La preghiamo di contattarmi su Vinted per scegliere uno o più numeri tra quelli disponibili sulla bacheca. Dopo la Sua richiesta, il numero verrà segnato come "preso" su questa bacheca.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Come viene scelto il numero vincente?</h3>
+                    <p class="text-base">Il numero vincente sarà il numero Jolly estratto nell'ultimo Superenalotto del mese. Nel caso in cui il numero Jolly non sia stato selezionato, il numero vincente verrà determinato partendo dal 5° numero estratto del Superenalotto, poi il 4°, il 3°, il 2° e infine il 1°, finché non si trova un numero vincente. Qualora, anche con questo metodo, non ci fosse un vincitore, il premio per il sorteggio di settembre verrà raddoppiato in valore per l'estrazione del mese di ottobre a tema Halloween. In questo caso, tutti i partecipanti del sorteggio di settembre saranno inclusi automaticamente nel sorteggio di ottobre. I partecipanti di settembre che effettueranno un nuovo ordine a ottobre (di qualsiasi valore) avranno un biglietto aggiuntivo per la nuova estrazione, oltre a quello già ottenuto a settembre. </p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Qual è il premio?</h3>
+                    <p class="text-base">Il vincitore riceverà una sorpresa, che verrà spedita a casa. La natura e il valore del premio sono a mia discrezione e verranno comunicati al vincitore.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Quando e dove posso vedere il risultato?</h3>
+                    <p class="text-base">Il giorno dell'estrazione, il numero vincente sarà visibile anche su questa bacheca, in sostituzione del conto alla rovescia. Può anche controllare il risultato sul sito ufficiale del Superenalotto.</p>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold mb-2">Cosa succede se il mio numero non viene estratto?</h3>
+                    <p class="text-base">La ringraziamo per la Sua partecipazione e ci dispiace che non abbia vinto. Potrà riprovare il mese successivo per il sorteggio a tema Halloween!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Termini e Condizioni -->
+        <div class="mt-12 p-6 md:p-8 rounded-2xl bg-gray-100 border border-gray-200">
+            <h2 class="text-xl md:text-2xl font-bold mb-4 text-center">Termini e Condizioni del Sorteggio</h2>
+            <p class="text-base text-gray-600 mb-6 text-center">
+                Questo sorteggio è un'iniziativa promozionale e viene effettuato a scopo puramente ludico e di intrattenimento. La partecipazione è completamente gratuita per gli acquirenti e non richiede alcuna spesa aggiuntiva oltre l'acquisto di un articolo. L'iniziativa non rientra nella normativa italiana dei concorsi a premi e non necessita di autorizzazione ministeriale, in quanto non configura una lotteria o un concorso a premio oneroso, come specificato dal **Decreto del Presidente della Repubblica del 26 ottobre 2001 n°430**. La sorpresa, il cui valore e la cui natura sono a mia discrezione, verrà spedita al vincitore una volta verificato l'acquisto. La Sua email e i dati necessari per la partecipazione Le saranno richiesti tramite i messaggi di Vinted.
+
+                Questo sorteggio è valido dal 31 agosto al 24 settembre. Ogni articolo acquistato Le dà un biglietto virtuale. Se acquista più articoli, avrà a disposizione più biglietti. La vincita si basa sul numero Jolly dell'ultimo Superenalotto del mese. Nel caso in cui il numero Jolly non sia stato selezionato, il numero vincente verrà determinato partendo dal 5° numero estratto del Superenalotto, poi il 4°, il 3°, il 2° e infine il 1°, fino a trovare un vincitore. Qualora, anche con questo metodo, non ci fosse un vincitore, il premio per il sorteggio di settembre verrà raddoppiato in valore per l'estrazione del mese di ottobre a tema Halloween. In questo caso, tutti i partecipanti del sorteggio di settembre saranno inclusi automaticamente nel sorteggio di ottobre. I partecipanti di settembre che effettueranno un nuovo ordine a ottobre (di qualsiasi valore) avranno un biglietto aggiuntivo per la nuova estrazione, oltre a quello già ottenuto a settembre. Per selezionare il Suo numero, La preghiamo di contattare zDanic nei messaggi di Vinted. Dopo la Sua richiesta, il numero verrà segnato come "preso" sulla bacheca.
+
+                Il giorno dell'estrazione, il numero vincente sarà visibile anche su questo sito, in sostituzione del conto alla rovescia. Potrà inoltre verificare il risultato sul sito ufficiale del Superenalotto.
+            </p>
+            <p class="text-xs text-gray-500 mt-4 text-center">
+                Nota: Questa iniziativa è a scopo personale. Vinted, Google Calendar, Superenalotto e qualsiasi altra azienda menzionata non sono affiliate, sponsor o responsabili di questo sorteggio.
+            </p>
+        </div>
+
+        <!-- Sezione Recensioni (spostata in basso) -->
+        <div class="mt-8 p-4 md:p-6 rounded-xl bg-gray-200 border border-gray-300">
+            <h2 class="text-lg md:text-xl font-bold mb-4 text-center text-gray-800">Cosa dicono di me ⭐⭐⭐⭐⭐</h2>
+            <div id="reviews-container" class="space-y-4">
+                <!-- Recensioni verranno generate qui da JavaScript -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modale per la password della selezione numero -->
+    <div id="messageBox" class="message-box-overlay hidden fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+        <form class="message-box p-8 rounded-lg shadow-2xl border w-96 text-center">
+            <h3 class="text-lg font-bold mb-2 text-gray-800">Conferma Selezione</h3>
+            <p class="text-sm text-gray-600 mb-4">Inserisci il codice di sicurezza per confermare.</p>
+            <input type="password" id="passwordInput" class="w-full p-3 mb-4 rounded-lg border focus:outline-none transition-all">
+            <div id="buttons" class="flex justify-center gap-4">
+                <button id="confirmBtn" type="submit" class="icon-btn confirm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </button>
+                <button id="cancelBtn" type="button" class="icon-btn cancel">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <p id="passwordMessage" class="mt-4 text-sm font-medium text-red-500 hidden"></p>
+        </form>
+    </div>
+
+    <!-- Modale per la password dell'admin -->
+    <div id="adminMessageBox" class="message-box-overlay hidden fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+        <form class="message-box p-8 rounded-lg shadow-2xl border w-96 text-center">
+            <h3 class="text-lg font-bold mb-2 text-gray-800">Accesso Amministratore</h3>
+            <p class="text-sm text-gray-600 mb-4">Inserisci il codice di sicurezza per sbloccare il pannello.</p>
+            <input type="password" id="adminPasswordInput" class="w-full p-3 mb-4 rounded-lg border focus:outline-none transition-all">
+            <div id="buttons" class="flex justify-center gap-4">
+                <button id="adminConfirmBtn" type="submit" class="icon-btn confirm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </button>
+                <button id="adminCancelBtn" type="button" class="icon-btn cancel">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <p id="adminPasswordMessage" class="mt-4 text-sm font-medium text-red-500 hidden"></p>
+        </form>
+    </div>
+
+    <!-- Pannello di controllo segreto -->
+    <div class="fixed top-4 right-4 z-40">
+        <button id="adminToggle" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-full text-sm shadow-md">Admin</button>
+    </div>
+    <div id="adminPanel" class="admin-panel hidden">
+        <button id="closeAdminBtn" class="close-btn">&times;</button>
+        <h3 class="text-lg font-bold mb-2">Pannello Admin</h3>
+        
+        <!-- Gestione Numeri -->
+        <p class="text-sm font-semibold mb-2">Gestione Numeri</p>
+        <div class="space-y-4 mb-4">
+            <div>
+                <label for="winnerNumberInput" class="block text-xs font-medium mb-1">Imposta Numero Vincitore:</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="winnerNumberInput" min="1" max="90" class="w-20 p-1 text-black rounded-md">
+                    <button id="setWinnerBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1 px-3 rounded-md text-sm">Imposta</button>
+                </div>
+            </div>
+            <div>
+                <label for="removeNumberInput" class="block text-xs font-medium mb-1">Rimuovi Numero Preso:</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="removeNumberInput" min="1" max="90" class="w-20 p-1 text-black rounded-md">
+                    <button id="removeNumberBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-1 px-3 rounded-md text-sm">Rimuovi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gestione Messaggi -->
+        <p class="text-sm font-semibold mb-2">Gestione Messaggi</p>
+        <div class="space-y-4 mb-4">
+            <div>
+                <label for="statusMessageInput" class="block text-xs font-medium mb-1">Modifica Messaggio di Stato:</label>
+                <textarea id="statusMessageInput" class="w-full p-1 text-black rounded-md text-sm" rows="2"></textarea>
+                <button id="saveStatusMessageBtn" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-1 px-3 mt-2 rounded-md text-sm">Salva</button>
+            </div>
+        </div>
+
+        <!-- Gestione Recensioni -->
+        <p class="text-sm font-semibold mb-2">Gestione Recensioni</p>
+        <div class="space-y-4">
+            <div>
+                <label for="removeReviewIndex" class="block text-xs font-medium mb-1">Rimuovi Recensione (indice):</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="removeReviewIndex" min="0" class="w-20 p-1 text-black rounded-md">
+                    <button id="removeReviewBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-1 px-3 rounded-md text-sm">Rimuovi</button>
+                </div>
+            </div>
+            <div>
+                <label for="newReviewUser" class="block text-xs font-medium mb-1">Aggiungi Nuova Recensione:</label>
+                <input type="text" id="newReviewUser" placeholder="Nome Utente" class="w-full p-1 text-black rounded-md text-sm mb-1">
+                <textarea id="newReviewText" placeholder="Testo recensione" class="w-full p-1 text-black rounded-md text-sm" rows="3"></textarea>
+                <button id="addReviewBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-3 mt-2 rounded-md text-sm">Aggiungi</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const localStorageKey = 'takenNumbers';
+        const winnerNumberKey = 'winnerNumber';
+        const statusMessageKey = 'statusMessage';
+        const reviewsKey = 'reviews';
+        const userSecurityCode = 'Anto56';
+        const adminSecurityCode = 'Anto56';
+        let takenNumbers = JSON.parse(localStorage.getItem(localStorageKey)) || [];
+        let winnerNumber = localStorage.getItem(winnerNumberKey);
+        let statusMessage = localStorage.getItem(statusMessageKey) || 'Per leggere le FAQ e i Termini, scorri verso il basso.';
+        let reviews = JSON.parse(localStorage.getItem(reviewsKey)) || [
+            { user: 'francesco_171075', text: 'Tutto perfetto, rapidissimo e gentile come pochi, mi ha scritto anche un bigliettino a mano con i suoi ringraziamenti, ce ne fossero cosi! 😘', stars: 5, language: 'it' },
+            { user: 'raff788', text: 'tutto perfetto ottimo venditore bravissima persona e sempre disponibile consiglio vivamente a tutti di comprare da lui il migliore che abbia mai conosciuto articolo perfetto come da descrizione ancora imballato e sigillato🫶🏽', stars: 5, language: 'it' },
+            { user: 'cinnamonroll_19', text: 'Venditore top, risponde velocemente, il pacco è arrivato praticamente subito, imballato a prova di bomba nucleare😭❤️ Grazie!', stars: 5, language: 'it' },
+            { user: 'verstopted', text: 'Perfect! 🙏 Exact zoals beschreven. De verkoper stuurde foto’s van het pakje vóór de verzending. Het werd erg goed verpakt en heel snel verzonden. Er zat zelfs een kaartje in het Nederlands bij! 🤗 Super sympathiek!', stars: 5, language: 'nl', translated: 'Perfetto! 🙏 Esattamente come descritto. Il venditore ha inviato le foto del pacchetto prima della spedizione. È stato imballato molto bene e spedito molto velocemente. C\'era persino un bigliettino in olandese! 🤗 Super simpatico!' },
+            { user: 'josec212', text: 'Boa comunicação. Muito atencioso. Boa compra.', stars: 5, language: 'pt', translated: 'Buona comunicazione. Molto attento. Buon acquisto.' },
+            { user: 'elo.love', text: 'Absolument parfait 👌❤️ Vintie adorable 🧡 envoi rapide, soigné,... Tout est très bien 👍', stars: 5, language: 'fr', translated: 'Assolutamente perfetto 👌❤️ Vintie adorabile 🧡 spedizione veloce, curata,... Tutto è molto buono 👍' }
+        ];
+
+        const board = document.getElementById('board');
+        const userMessageBox = document.getElementById('messageBox');
+        const userPasswordInput = document.getElementById('passwordInput');
+        const userConfirmBtn = document.getElementById('confirmBtn');
+        const userCancelBtn = document.getElementById('cancelBtn');
+        const userPasswordMessage = document.getElementById('passwordMessage');
+
+        const adminMessageBox = document.getElementById('adminMessageBox');
+        const adminPasswordInput = document.getElementById('adminPasswordInput');
+        const adminConfirmBtn = document.getElementById('adminConfirmBtn');
+        const adminCancelBtn = document.getElementById('adminCancelBtn');
+        const adminPasswordMessage = document.getElementById('adminPasswordMessage');
+
+        const countdownElement = document.getElementById('countdown');
+        const countdownSection = document.getElementById('countdown-section');
+        const winnerSection = document.getElementById('winner-section');
+        const winnerNumberDisplay = document.getElementById('winner-number');
+        const addToCalendarBtn = document.getElementById('addToCalendarBtn');
+        const statusMessageElement = document.getElementById('status-message');
+        const reviewsContainer = document.getElementById('reviews-container');
+
+        const adminToggleBtn = document.getElementById('adminToggle');
+        const adminPanel = document.getElementById('adminPanel');
+        const closeAdminBtn = document.getElementById('closeAdminBtn');
+        const winnerNumberInput = document.getElementById('winnerNumberInput');
+        const setWinnerBtn = document.getElementById('setWinnerBtn');
+        const removeNumberInput = document.getElementById('removeNumberInput');
+        const removeNumberBtn = document.getElementById('removeNumberBtn');
+        const statusMessageInput = document.getElementById('statusMessageInput');
+        const saveStatusMessageBtn = document.getElementById('saveStatusMessageBtn');
+        const removeReviewIndexInput = document.getElementById('removeReviewIndex');
+        const removeReviewBtn = document.getElementById('removeReviewBtn');
+        const newReviewUser = document.getElementById('newReviewUser');
+        const newReviewText = document.getElementById('newReviewText');
+        const addReviewBtn = document.getElementById('addReviewBtn');
+
+        let currentNumber = null;
+
+        function updateBoard() {
+            board.innerHTML = '';
+            const numbers = Array.from({length: 90}, (_, i) => i + 1);
+
+            numbers.forEach(number => {
+                const numberDiv = document.createElement('div');
+                numberDiv.className = 'flex items-center justify-center p-2 h-12 md:h-14 lg:h-16 rounded-lg font-bold text-lg md:text-xl transition-colors duration-200 ease-in-out shadow-md cursor-pointer hover:scale-105 transform number-box';
+                numberDiv.textContent = number;
+                numberDiv.dataset.number = number;
+
+                if (String(number) === winnerNumber) {
+                    numberDiv.classList.add('winner');
+                    numberDiv.classList.remove('taken');
+                    numberDiv.style.cursor = 'default';
+                } else if (takenNumbers.includes(String(number))) {
+                    numberDiv.classList.add('taken');
+                    numberDiv.classList.remove('winner');
+                    numberDiv.style.cursor = 'default';
+                } else {
+                    numberDiv.classList.remove('taken', 'winner');
+                    numberDiv.style.cursor = 'pointer';
+                }
+                board.appendChild(numberDiv);
+            });
+        }
+
+        function showUserMessageBox() {
+            userMessageBox.classList.remove('hidden');
+            userPasswordInput.value = '';
+            userPasswordMessage.textContent = '';
+            userPasswordInput.focus();
+        }
+
+        function hideUserMessageBox() {
+            userMessageBox.classList.add('hidden');
+        }
+
+        function showAdminMessageBox() {
+            adminMessageBox.classList.remove('hidden');
+            adminPasswordInput.value = '';
+            adminPasswordMessage.textContent = '';
+            adminPasswordInput.focus();
+        }
+
+        function hideAdminMessageBox() {
+            adminMessageBox.classList.add('hidden');
+        }
+
+        function handleSelection(isTaken) {
+            const number = String(currentNumber);
+            if (isTaken) {
+                takenNumbers = takenNumbers.filter(n => n !== number);
+            } else {
+                takenNumbers.push(number);
+            }
+            localStorage.setItem(localStorageKey, JSON.stringify(takenNumbers));
+            updateBoard();
+        }
+
+        function renderReviews() {
+            reviewsContainer.innerHTML = '';
+            reviews.forEach((review, index) => {
+                const reviewDiv = document.createElement('div');
+                reviewDiv.className = 'p-3 bg-white rounded-lg shadow-sm border border-gray-200';
+                reviewDiv.innerHTML = `
+                    <p class="text-xs md:text-sm text-gray-700 font-semibold mb-1">
+                        <span class="text-yellow-500">${'⭐'.repeat(review.stars)}</span> <span class="font-bold">@${review.user}</span>
+                    </p>
+                    <p class="text-gray-600 italic text-xs md:text-sm">"${review.text}"</p>
+                    ${review.translated ? `<p class="text-gray-500 italic text-xs md:text-sm mt-1">"${review.translated}"</p>` : ''}
+                `;
+                reviewsContainer.appendChild(reviewDiv);
+            });
+        }
+
+        board.addEventListener('click', (e) => {
+            const numberDiv = e.target.closest('div');
+            if (numberDiv && numberDiv.dataset.number && !numberDiv.classList.contains('taken') && !numberDiv.classList.contains('winner')) {
+                currentNumber = numberDiv.dataset.number;
+                showUserMessageBox();
+            }
+        });
+        
+        userCancelBtn.addEventListener('click', hideUserMessageBox);
+
+        userMessageBox.querySelector('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (userPasswordInput.value === userSecurityCode) {
+                userPasswordMessage.classList.add('hidden');
+                handleSelection(takenNumbers.includes(String(currentNumber)));
+                hideUserMessageBox();
+            } else {
+                userPasswordMessage.textContent = 'Codice di sicurezza errato.';
+                userPasswordMessage.classList.remove('hidden');
+            }
+        });
+
+        // Countdown Timer
+        const countdownDate = new Date("Sep 30, 2025 20:00:00").getTime();
+        
+        const updateCountdown = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = countdownDate - now;
+
+            if (distance < 0) {
+                clearInterval(updateCountdown);
+                countdownSection.classList.add('hidden');
+                winnerSection.classList.remove('hidden');
+                winnerNumberDisplay.textContent = winnerNumber || "N/A";
+            } else {
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                countdownElement.innerHTML = `${days} giorni ${hours} ore ${minutes} minuti ${seconds} secondi`;
+            }
+        }, 1000);
+
+        // Add to Calendar functionality
+        addToCalendarBtn.addEventListener('click', () => {
+            const title = encodeURIComponent("Estrazione Sorteggio");
+            const description = encodeURIComponent("Partecipazione al sorteggio di zDanic su Vinted. La vincita si basa sul numero Jolly dell'ultimo Superenalotto del mese.");
+            const location = encodeURIComponent("Online");
+            
+            const startDate = "20250930T200000"; // Sep 30, 2025 at 8 PM
+            const endDate = "20250930T201500"; // Sep 30, 2025 at 8:15 PM
+
+            const googleCalendarUrl = `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDate}/${endDate}&details=${description}&location=${location}`;
+            
+            window.open(googleCalendarUrl, '_blank');
+        });
+
+        // Admin Panel Logic
+        adminToggleBtn.addEventListener('click', () => {
+            showAdminMessageBox();
+        });
+
+        adminCancelBtn.addEventListener('click', hideAdminMessageBox);
+
+        adminMessageBox.querySelector('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (adminPasswordInput.value === adminSecurityCode) {
+                hideAdminMessageBox();
+                adminPanel.classList.remove('hidden');
+                statusMessageInput.value = statusMessage;
+            } else {
+                adminPasswordMessage.textContent = 'Codice di sicurezza errato.';
+                adminPasswordMessage.classList.remove('hidden');
+            }
+        });
+
+        closeAdminBtn.addEventListener('click', () => {
+            adminPanel.classList.add('hidden');
+        });
+
+        setWinnerBtn.addEventListener('click', () => {
+            const newWinnerNumber = winnerNumberInput.value;
+            if (newWinnerNumber >= 1 && newWinnerNumber <= 90) {
+                localStorage.setItem(winnerNumberKey, newWinnerNumber);
+                winnerNumber = newWinnerNumber;
+                updateBoard();
+                adminPanel.classList.add('hidden');
+            } else {
+                alert('Inserisci un numero valido (1-90).');
+            }
+        });
+
+        removeNumberBtn.addEventListener('click', () => {
+            const numberToRemove = String(removeNumberInput.value);
+            if (numberToRemove >= 1 && numberToRemove <= 90) {
+                if (takenNumbers.includes(numberToRemove)) {
+                    takenNumbers = takenNumbers.filter(n => n !== numberToRemove);
+                    localStorage.setItem(localStorageKey, JSON.stringify(takenNumbers));
+                    updateBoard();
+                    removeNumberInput.value = '';
+                    alert(`Numero ${numberToRemove} rimosso con successo.`);
+                } else {
+                    alert(`Il numero ${numberToRemove} non è stato preso.`);
+                }
+            } else {
+                alert('Inserisci un numero valido da 1 a 90.');
+            }
+        });
+
+        saveStatusMessageBtn.addEventListener('click', () => {
+            const newStatusMessage = statusMessageInput.value;
+            localStorage.setItem(statusMessageKey, newStatusMessage);
+            statusMessage = newStatusMessage;
+            statusMessageElement.textContent = statusMessage;
+            adminPanel.classList.add('hidden');
+        });
+
+        removeReviewBtn.addEventListener('click', () => {
+            const indexToRemove = parseInt(removeReviewIndexInput.value);
+            if (!isNaN(indexToRemove) && indexToRemove >= 0 && indexToRemove < reviews.length) {
+                reviews.splice(indexToRemove, 1);
+                localStorage.setItem(reviewsKey, JSON.stringify(reviews));
+                renderReviews();
+                adminPanel.classList.add('hidden');
+            } else {
+                alert('Indice di recensione non valido.');
+            }
+        });
+
+        addReviewBtn.addEventListener('click', () => {
+            const user = newReviewUser.value;
+            const text = newReviewText.value;
+            if (user && text) {
+                const newReview = { user, text, stars: 5, language: 'it' };
+                reviews.push(newReview);
+                localStorage.setItem(reviewsKey, JSON.stringify(reviews));
+                renderReviews();
+                newReviewUser.value = '';
+                newReviewText.value = '';
+                adminPanel.classList.add('hidden');
+            } else {
+                alert('Compila tutti i campi.');
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateBoard();
+            statusMessageElement.textContent = statusMessage;
+            renderReviews();
+        });
+    </script>
+</body>
+</html>
